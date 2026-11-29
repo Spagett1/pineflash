@@ -230,10 +230,9 @@ impl Flasher {
             let output: String = String::from_utf8(command.stdout).unwrap();
             let output_err: String = String::from_utf8(command.stderr).unwrap();
             self.toasts.dismiss_all_toasts();
-            if !output_err.as_str().contains("Device not found")
-                && !output_err.as_str().contains("Failed")
-                && !output_err.as_str().contains("Error")
-            {
+            // blisp logs recoverable handshake attempts to stderr. Its exit
+            // status records whether writing and program verification succeeded.
+            if command.status.success() {
                 self.toasts
                     .info("Flashing completed")
                     .set_duration(Some(Duration::from_secs(4)))
@@ -251,7 +250,10 @@ impl Flasher {
             }
             self.config
                 .logs
-                .push_str(format!("Blisp: {}{}\n", output, output_err).as_str());
+                .push_str(format!(
+                    "Blisp output:\n{}\nBlisp diagnostics (stderr; may include recovered handshake attempts):\n{}\nBlisp exit status: {}\n",
+                    output, output_err, command.status
+                ).as_str());
         }
         // Very ugly way of reseting the program
         self.config.version = "Select".to_string();
